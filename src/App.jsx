@@ -1,5 +1,6 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import Editor from "@monaco-editor/react";
+import * as monaco from "monaco-editor"; // 👈 important for snippets
 import "./App.css"; // import the CSS file
 
 const JUDGE0_BASE = "https://ce.judge0.com";
@@ -39,6 +40,17 @@ int main() {
   css: `body { background-color: lightblue; }`,
 };
 
+// Monaco ke liye language mapping
+const LANGUAGE_MAP = {
+  python: "python",
+  java: "java",
+  cpp: "cpp",
+  c: "c",
+  javascript: "javascript",
+  html: "html",
+  css: "css",
+};
+
 export default function MultiLanguageCompiler() {
   const [language, setLanguage] = useState("python");
   const [code, setCode] = useState(TEMPLATES["python"]);
@@ -49,6 +61,81 @@ export default function MultiLanguageCompiler() {
   const [theme, setTheme] = useState("vs-dark");
   const [activeTab, setActiveTab] = useState("editor");
   const iframeRef = useRef(null);
+
+  // 👇 Custom snippets register karo
+  useEffect(() => {
+    // Java snippet: sout
+    monaco.languages.registerCompletionItemProvider("java", {
+      provideCompletionItems: () => {
+        return {
+          suggestions: [
+            {
+              label: "sout",
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText: 'System.out.println(${1:msg});',
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              documentation: "Prints a message to the console",
+            },
+          ],
+        };
+      },
+    });
+
+    // Python snippet: print
+    monaco.languages.registerCompletionItemProvider("python", {
+      provideCompletionItems: () => {
+        return {
+          suggestions: [
+            {
+              label: "print",
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText: 'print("${1:msg}")',
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              documentation: "Python print statement",
+            },
+          ],
+        };
+      },
+    });
+
+    // C snippet: printf
+    monaco.languages.registerCompletionItemProvider("c", {
+      provideCompletionItems: () => {
+        return {
+          suggestions: [
+            {
+              label: "printf",
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText: 'printf("${1:msg}\\n");',
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              documentation: "C printf statement",
+            },
+          ],
+        };
+      },
+    });
+
+    // C++ snippet: cout
+    monaco.languages.registerCompletionItemProvider("cpp", {
+      provideCompletionItems: () => {
+        return {
+          suggestions: [
+            {
+              label: "cout",
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText: 'cout << "${1:msg}" << endl;',
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              documentation: "C++ cout statement",
+            },
+          ],
+        };
+      },
+    });
+  }, []);
 
   const runCode = async () => {
     if (language === "html") {
@@ -150,7 +237,7 @@ export default function MultiLanguageCompiler() {
               <Editor
                 height="100%"
                 width="100%"
-                language={language === "javascript" ? "javascript" : language}
+                language={LANGUAGE_MAP[language]}
                 value={code}
                 onChange={(val) => setCode(val)}
                 theme={theme}
@@ -159,6 +246,12 @@ export default function MultiLanguageCompiler() {
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,
                   automaticLayout: true,
+                  suggestOnTriggerCharacters: true,
+                  quickSuggestions: true,
+                  autoClosingBrackets: "always",
+                  autoClosingQuotes: "always",
+                  formatOnType: true,
+                  tabSize: 4,
                 }}
               />
             )}
@@ -215,10 +308,7 @@ export default function MultiLanguageCompiler() {
 
 function TabButton({ label, active, onClick }) {
   return (
-    <button
-      onClick={onClick}
-      className={`tab-btn ${active ? "active" : ""}`}
-    >
+    <button onClick={onClick} className={`tab-btn ${active ? "active" : ""}`}>
       {label}
     </button>
   );
